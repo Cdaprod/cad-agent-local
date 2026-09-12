@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ "$#" -lt 2 ]; then
+  echo "Usage: $0 /absolute/project/path prompt-file.md" >&2
+  exit 2
+fi
+PROJECT_DIR="$1"; PROMPT="$2"
+export PROJECT_DIR
+TEXT="$(cat "$PROMPT")"
+exec "$ROOT/bin/agent" "$TEXT"

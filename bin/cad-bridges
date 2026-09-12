@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "$ROOT/runtime/logs"
+
+if [ ! -x "$ROOT/.venv/bin/blender-mcp" ]; then
+  echo "ERROR: Blender MCP not installed. Run ./bin/bootstrap" >&2
+  exit 1
+fi
+
+# Blender Open MCP runs the HTTP MCP endpoint on 0.0.0.0:8000 and talks to the
+# Blender add-on on host TCP 9876.
+if ! lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
+  nohup "$ROOT/.venv/bin/blender-mcp" \
+    --host 0.0.0.0 --port 8000 \
+    --blender-host 127.0.0.1 --blender-port 9876 \
+    --transport streamable_http \
+    >"$ROOT/runtime/logs/blender-mcp.log" 2>&1 &
+  echo $! > "$ROOT/runtime/blender-mcp.pid"
+  echo "✓ Blender MCP HTTP bridge started on :8000"
+else
+  echo "✓ :8000 already listening"
+fi
+
+# FreeCAD MCP Bridge intentionally binds loopback only. Publish a host-only relay
+# on 39281 so Docker Desktop can reach it through host.docker.internal.
+if ! lsof -nP -iTCP:39281 -sTCP:LISTEN >/dev/null 2>&1; then
+  nohup "$ROOT/scripts/tcp_relay.py" --listen 0.0.0.0:39281 --target 127.0.0.1:39280 \
+    >"$ROOT/runtime/logs/freecad-relay.log" 2>&1 &
+  echo $! > "$ROOT/runtime/freecad-relay.pid"
+  echo "✓ FreeCAD Docker relay started on :39281 → 127.0.0.1:39280"
+else
+  echo "✓ :39281 already listening"
+fi
+
+echo "Logs: $ROOT/runtime/logs"

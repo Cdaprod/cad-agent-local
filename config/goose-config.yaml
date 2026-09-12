@@ -1,0 +1,32 @@
+GOOSE_PROVIDER: ollama
+GOOSE_MODEL: qwen3-coder:30b
+keyring: false
+GOOSE_MODE: auto
+GOOSE_INPUT_LIMIT: 32768
+GOOSE_DISABLE_SESSION_NAMING: true
+GOOSE_MAX_TURNS: 250
+extensions:
+  developer:
+    type: builtin
+    name: developer
+    enabled: true
+    bundled: true
+    timeout: 300
+  freecad:
+    type: streamable_http
+    name: freecad
+    enabled: true
+    uri: http://host.docker.internal:39281/mcp
+    headers: {}
+    env_keys: []
+    envs: {}
+    timeout: 300
+  blender:
+    type: streamable_http
+    name: blender
+    enabled: true
+    uri: http://host.docker.internal:8000/mcp
+    headers: {}
+    env_keys: []
+    envs: {}
+    timeout: 300

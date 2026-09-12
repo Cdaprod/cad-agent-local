@@ -1,0 +1,35 @@
+services:
+  goose:
+    image: ghcr.io/aaif-goose/goose:latest
+    stdin_open: true
+    tty: true
+    working_dir: /workspace
+    environment:
+      HOME: /home/goose
+      GOOSE_PROVIDER: ${GOOSE_PROVIDER:-ollama}
+      GOOSE_MODEL: ${GOOSE_MODEL:-qwen3-coder:30b}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      GOOSE_MODE: ${GOOSE_MODE:-auto}
+      GOOSE_INPUT_LIMIT: ${GOOSE_INPUT_LIMIT:-32768}
+      GOOSE_DISABLE_SESSION_NAMING: ${GOOSE_DISABLE_SESSION_NAMING:-true}
+      GOOSE_MAX_TURNS: ${GOOSE_MAX_TURNS:-250}
+    volumes:
+      - ${PROJECT_DIR:-.}:/workspace
+      - ./runtime/goose:/home/goose/.config/goose
+      - ./prompts:/opt/cad-agent/prompts:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    entrypoint: ["goose"]
+
+  # Optional CPU/Linux fallback. On macOS, native Ollama is preferred because
+  # Docker Desktop does not expose Apple Metal acceleration to this container.
+  ollama:
+    profiles: ["docker-ollama"]
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+
+volumes:
+  ollama-data:

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -u
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[ -f "$ROOT/.env" ] && set -a && . "$ROOT/.env" && set +a
+fail=0
+check() { if "$@" >/dev/null 2>&1; then echo "✓ $*"; else echo "✗ $*"; fail=1; fi; }
+
+echo "== executables =="
+check docker --version
+check git --version
+check python3 --version
+if command -v ollama >/dev/null 2>&1; then check ollama --version; else echo "! ollama native not found"; fi
+
+echo
+echo "== services =="
+if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then echo "✓ Ollama :11434"; else echo "✗ Ollama :11434"; fail=1; fi
+if curl -fsS http://127.0.0.1:8000/mcp >/dev/null 2>&1 || lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then echo "✓ Blender MCP :8000"; else echo "✗ Blender MCP :8000"; fail=1; fi
+if lsof -nP -iTCP:39280 -sTCP:LISTEN >/dev/null 2>&1; then echo "✓ FreeCAD MCP Bridge :39280"; else echo "✗ FreeCAD MCP Bridge :39280 (toggle it on in FreeCAD)"; fail=1; fi
+if lsof -nP -iTCP:39281 -sTCP:LISTEN >/dev/null 2>&1; then echo "✓ FreeCAD Docker relay :39281"; else echo "✗ FreeCAD Docker relay :39281"; fail=1; fi
+
+echo
+echo "== model =="
+MODEL="${GOOSE_MODEL:-qwen3-coder:30b}"
+if curl -fsS http://127.0.0.1:11434/api/tags 2>/dev/null | grep -Fq "${MODEL%%:*}"; then echo "✓ model family present: $MODEL"; else echo "! model may not be pulled: $MODEL"; fi
+
+exit "$fail"

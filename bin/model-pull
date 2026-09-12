@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[ -f "$ROOT/.env" ] && set -a && . "$ROOT/.env" && set +a
+MODEL="${GOOSE_MODEL:-qwen3-coder:30b}"
+if command -v ollama >/dev/null 2>&1; then
+  ollama pull "$MODEL"
+else
+  docker compose -f "$ROOT/compose.yml" --profile docker-ollama up -d ollama
+  docker compose -f "$ROOT/compose.yml" exec ollama ollama pull "$MODEL"
+fi

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[ -f "$ROOT/.env" ] || cp "$ROOT/.env.example" "$ROOT/.env"
+set -a; . "$ROOT/.env"; set +a
+PROJECT_DIR="${PROJECT_DIR:-$PWD}"
+if [ "$PROJECT_DIR" = "." ]; then PROJECT_DIR="$PWD"; fi
+PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"
+export PROJECT_DIR
+mkdir -p "$ROOT/runtime/goose"
+
+# Keep the generated config in sync with endpoint/model environment variables.
+python3 "$ROOT/scripts/render_goose_config.py" \
+  --template "$ROOT/config/goose-config.yaml" \
+  --output "$ROOT/runtime/goose/config.yaml" \
+  --model "${GOOSE_MODEL:-qwen3-coder:30b}" \
+  --freecad "${FREECAD_MCP_URL:-http://host.docker.internal:39281/mcp}" \
+  --blender "${BLENDER_MCP_URL:-http://host.docker.internal:8000/mcp}"
+
+if [ "$#" -gt 0 ]; then
+  exec docker compose -f "$ROOT/compose.yml" run --rm goose run --max-turns "${GOOSE_MAX_TURNS:-250}" -t "$*"
+else
+  exec docker compose -f "$ROOT/compose.yml" run --rm goose session
+fi

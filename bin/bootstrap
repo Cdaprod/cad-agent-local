@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mkdir -p "$ROOT/runtime/goose" "$ROOT/vendor" "$ROOT/runtime/logs"
+
+need() { command -v "$1" >/dev/null 2>&1 || { echo "ERROR: missing required command: $1" >&2; exit 1; }; }
+need git
+need docker
+need python3
+
+if [ ! -f "$ROOT/.env" ]; then cp "$ROOT/.env.example" "$ROOT/.env"; fi
+cp "$ROOT/config/goose-config.yaml" "$ROOT/runtime/goose/config.yaml"
+
+OS="$(uname -s)"
+if ! command -v ollama >/dev/null 2>&1; then
+  echo "Ollama is not installed."
+  if [ "$OS" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
+    echo "Install with: brew install --cask ollama"
+  else
+    echo "Install from https://ollama.com/download or use: docker compose --profile docker-ollama up -d ollama"
+  fi
+else
+  echo "✓ Ollama found: $(command -v ollama)"
+fi
+
+if ! command -v uv >/dev/null 2>&1; then
+  echo "uv not found; installing into user account..."
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+fi
+
+clone_or_update() {
+  local url="$1" dst="$2"
+  if [ -d "$dst/.git" ]; then
+    git -C "$dst" pull --ff-only || true
+  else
+    git clone --depth 1 "$url" "$dst"
+  fi
+}
+
+clone_or_update https://github.com/dhakalnirajan/blender-open-mcp.git "$ROOT/vendor/blender-open-mcp"
+clone_or_update https://github.com/CREATeNG/freecad-mcp-bridge.git "$ROOT/vendor/freecad-mcp-bridge"
+
+python3 -m venv "$ROOT/.venv"
+"$ROOT/.venv/bin/python" -m pip install --upgrade pip
+"$ROOT/.venv/bin/pip" install -e "$ROOT/vendor/blender-open-mcp"
+
+"$ROOT/bin/install-freecad-addon" || true
+"$ROOT/bin/install-blender-addon" || true
+
+echo
+echo "Bootstrap complete."
+echo "Next:"
+echo "  1) Start Ollama and pull a model: ./bin/model-pull"
+echo "  2) Open FreeCAD and enable/start MCP Bridge."
+echo "  3) Open Blender, enable Blender MCP add-on, click Start MCP Server."
+echo "  4) Start host bridges: ./bin/cad-bridges"
+echo "  5) Validate: ./bin/doctor"
+echo "  6) Run agent: PROJECT_DIR=/path/to/project ./bin/agent"

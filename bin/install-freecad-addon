@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SRC="$ROOT/vendor/freecad-mcp-bridge"
+[ -d "$SRC" ] || { echo "FreeCAD MCP source not found; run ./bin/bootstrap"; exit 1; }
+
+if [ "$(uname -s)" = "Darwin" ]; then
+  BASE="$HOME/Library/Application Support/FreeCAD"
+  mkdir -p "$BASE/Mod"
+  # Install into unversioned Mod, which FreeCAD commonly scans. If your build uses
+  # a versioned user directory, Addon Manager remains the canonical fallback.
+  DST="$BASE/Mod/freecad-mcp-bridge"
+else
+  BASE="$HOME/.local/share/FreeCAD/Mod"
+  mkdir -p "$BASE"
+  DST="$BASE/freecad-mcp-bridge"
+fi
+rm -rf "$DST"
+cp -R "$SRC" "$DST"
+echo "✓ FreeCAD MCP Bridge copied to: $DST"
+echo "  Restart FreeCAD, then click the MCP Bridge toolbar button to listen on 127.0.0.1:39280."

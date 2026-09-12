@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ADDON="$ROOT/vendor/blender-open-mcp/addon.py"
+[ -f "$ADDON" ] || { echo "Blender addon not found; run ./bin/bootstrap"; exit 1; }
+mkdir -p "$ROOT/runtime/blender-addon"
+cp "$ADDON" "$ROOT/runtime/blender-addon/blender_open_mcp_addon.py"
+echo "✓ Blender addon staged at: $ROOT/runtime/blender-addon/blender_open_mcp_addon.py"
+echo "  In Blender: Edit → Preferences → Add-ons → Install from Disk → select that file."
+echo "  Then 3D View → N panel → Blender MCP → Start MCP Server (TCP 9876)."

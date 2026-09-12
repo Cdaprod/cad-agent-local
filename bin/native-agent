@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[ -f "$ROOT/.env" ] && set -a && . "$ROOT/.env" && set +a
+if ! command -v goose >/dev/null 2>&1; then
+  echo "Install native Goose: curl -fsSL https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh | bash" >&2
+  exit 1
+fi
+export GOOSE_PROVIDER="${GOOSE_PROVIDER:-ollama}"
+export GOOSE_MODEL="${GOOSE_MODEL:-qwen3-coder:30b}"
+export OLLAMA_HOST="${OLLAMA_HOST_NATIVE:-http://127.0.0.1:11434}"
+if [ "$#" -gt 0 ]; then
+  exec goose run --max-turns "${GOOSE_MAX_TURNS:-250}" \
+    --with-streamable-http-extension http://127.0.0.1:39280/mcp \
+    --with-streamable-http-extension http://127.0.0.1:8000/mcp \
+    -t "$*"
+else
+  exec goose session \
+    --with-streamable-http-extension http://127.0.0.1:39280/mcp \
+    --with-streamable-http-extension http://127.0.0.1:8000/mcp
+fi
